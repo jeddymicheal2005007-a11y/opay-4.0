@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OPay Ultimate Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #f0f2f5; padding: 20px; max-width: 600px; margin: 0 auto; color: #333; }
+        h2 { color: #00c288; text-align: center; margin-bottom: 5px; }
+        p.subtitle { text-align: center; font-size: 13px; color: #666; margin-bottom: 25px; }
+        
+        .section { background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .section-header { font-size: 15px; font-weight: 800; color: #00c288; text-transform: uppercase; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px; }
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px; color: #444; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; box-sizing: border-box; outline: none; transition: 0.2s; }
+        input:focus { border-color: #00c288; box-shadow: 0 0 0 3px rgba(0, 194, 136, 0.1); }
+        
+        .row { display: flex; gap: 15px; }
+        .col { flex: 1; }
+        
+        .btn { width: 100%; padding: 18px; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 10px; transition: transform 0.1s; }
+        .btn-save { background: #00c288; color: white; box-shadow: 0 5px 15px rgba(0, 194, 136, 0.4); }
+        .btn-save:active { transform: scale(0.98); }
+        .btn-reset { background: #ff4b5c; color: white; margin-top: 15px; opacity: 0.8; }
+        
+        .note { font-size: 11px; color: #888; margin-top: 4px; }
+    </style>
+</head>
+<body>
+
+    <h2>OPay Simulator Config</h2>
+    <p class="subtitle">Customize every detail of your dashboard</p>
+
+    <div class="section">
+        <div class="section-header">1. User Profile & Balance</div>
+        <div class="form-group">
+            <label>Username (e.g., JEDDY)</label>
+            <input type="text" id="inp-username" value="JEDDY">
+        </div>
+        <div class="row">
+            <div class="col">
+                <label>Tier Badge</label>
+                <select id="inp-tier">
+                    <option value="1">Tier 1</option>
+                    <option value="2" selected>Tier 2</option>
+                    <option value="3">Tier 3</option>
+                </select>
+            </div>
+            <div class="col">
+                <label>Notifications</label>
+                <input type="number" id="inp-notif" value="27">
+            </div>
+        </div>
+        <div class="form-group" style="margin-top: 15px;">
+            <label>Current Balance (Before Magic)</label>
+            <input type="text" id="inp-balance" value="49,209.57">
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-header">2. The "Magic" (Incoming Drop)</div>
+        <div class="row">
+            <div class="col">
+                <label>Amount to Add</label>
+                <input type="number" id="inp-magic-amt" value="86000">
+            </div>
+            <div class="col">
+                <label>Target Refreshes</label>
+                <input type="number" id="inp-magic-target" value="3" placeholder="3">
+            </div>
+        </div>
+        <div class="form-group" style="margin-top: 15px;">
+            <label>Magic Notification Sender Name</label>
+            <input type="text" id="inp-magic-sender" value="BANK WALLET LTD">
+            <div class="note">This name appears in the notification and receipt</div>
+        </div>
+        
+        <div class="form-group" style="background:#e0f9f0; padding:10px; border-radius:8px;">
+            <label style="color:#00c288">Dashboard Name Max Length (Chars)</label>
+            <input type="number" id="inp-name-length" value="20" placeholder="e.g., 20">
+            <div class="note">If the name is longer than this number, it will be cut off with "..." (e.g. "Transfer from..." becomes "Transfer fr...").</div>
+        </div>
+
+    </div>
+
+    <div class="section">
+        <div class="section-header">3. Dashboard History (Visible Rows)</div>
+        
+        <div class="form-group" style="background:#f9f9f9; padding:10px; border-radius:8px;">
+            <label style="color:#00c288">Top Row (Before Magic)</label>
+            <input type="text" id="t1-name" value="OWealth Interest Earned" placeholder="Name">
+            <div class="row" style="margin-top:5px;">
+                <div class="col"><input type="text" id="t1-date" value="Feb 2nd, 01:25:27"></div>
+                <div class="col"><input type="text" id="t1-amount" value="+₦16.94"></div>
+            </div>
+        </div>
+
+        <div class="form-group" style="background:#f9f9f9; padding:10px; border-radius:8px; margin-top:10px;">
+            <label style="color:#666">Second Row</label>
+            <input type="text" id="t2-name" value="Transfer to JEDDY OKEZIE..." placeholder="Name">
+            <div class="row" style="margin-top:5px;">
+                <div class="col"><input type="text" id="t2-date" value="Feb 1st, 22:05:48"></div>
+                <div class="col"><input type="text" id="t2-amount" value="-₦2,000.00"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-header">4. Notification Customization</div>
+        <div class="form-group">
+            <label>App Name (e.g., OPay • now)</label>
+            <input type="text" id="notif-app-name" value="OPay • now">
+        </div>
+        <div class="form-group">
+            <label>Title (e.g., Credit Transaction Alert)</label>
+            <input type="text" id="notif-title" value="Credit Transaction Alert">
+        </div>
+        <div class="form-group">
+            <label>Prefix Text (e.g., Your account )</label>
+            <input type="text" id="notif-prefix" value="Your account ">
+        </div>
+        <div class="form-group">
+            <label>Account Mask (e.g., 912****032)</label>
+            <input type="text" id="notif-account" value="912****032">
+        </div>
+        <div class="form-group">
+            <label>Mid Text 1 (e.g., has been credited with )</label>
+            <input type="text" id="notif-mid1" value="has been credited with ">
+        </div>
+        <div class="form-group">
+            <label>Mid Text 2 (e.g., from )</label>
+            <input type="text" id="notif-mid2" value="from ">
+        </div>
+        <div class="form-group">
+            <label>Suffix Text (e.g., . Balance: )</label>
+            <input type="text" id="notif-suffix" value=". Balance: ">
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-header">5. Receipt Customization</div>
+        <div class="form-group">
+            <label>Nav Title (e.g., Transaction Details)</label>
+            <input type="text" id="rcpt-nav-title" value="Transaction Details">
+        </div>
+        <div class="form-group">
+            <label>Status (e.g., Successful)</label>
+            <input type="text" id="rcpt-status" value="Successful">
+        </div>
+        <div class="form-group">
+            <label>Source Name (Top, e.g., Transfer from BANK WALLET)</label>
+            <input type="text" id="rcpt-top-name" value="Transfer from BANK WALLET">
+        </div>
+        <div class="row">
+            <div class="col">
+                <label>Amount (e.g., 86,000.00)</label>
+                <input type="text" id="rcpt-amount" value="86,000.00">
+            </div>
+            <div class="col">
+                <label>Fee (e.g., 0.00)</label>
+                <input type="text" id="rcpt-fee" value="0.00">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Section Title (e.g., Transaction Details)</label>
+            <input type="text" id="section-title-details" value="Transaction Details">
+        </div>
+        <div class="form-group">
+            <label>Label: Transaction Type</label>
+            <input type="text" id="label-trans-type" value="Transaction Type">
+        </div>
+        <div class="form-group">
+            <label>Value: Transaction Type (e.g., Bank Deposit)</label>
+            <input type="text" id="value-trans-type" value="Bank Deposit">
+        </div>
+        <div class="form-group">
+            <label>Label: Sender Details</label>
+            <input type="text" id="label-sender-details" value="Sender Details">
+        </div>
+        <div class="form-group">
+            <label>Sender Name (e.g., BANK WALLET COMPANY LTD)</label>
+            <input type="text" id="rcpt-sender" value="BANK WALLET COMPANY LTD">
+        </div>
+        <div class="form-group">
+            <label>Sender Bank / Acct Info (e.g., Zenith Bank | 308****5845)</label>
+            <input type="text" id="rcpt-bank" value="Zenith Bank | 308****5845">
+        </div>
+        <div class="form-group">
+            <label>Label: Remark</label>
+            <input type="text" id="label-remark" value="Remark">
+        </div>
+        <div class="form-group">
+            <label>Remark Value (e.g., bank wallet transfer Trf)</label>
+            <input type="text" id="rcpt-remark" value="bank wallet transfer Trf">
+        </div>
+        <div class="form-group">
+            <label>Label: Credited to</label>
+            <input type="text" id="label-credited" value="Credited to">
+        </div>
+        <div class="form-group">
+            <label>Value: Credited to (e.g., Wallet)</label>
+            <input type="text" id="value-credited" value="Wallet">
+        </div>
+        <div class="form-group">
+            <label>Label: Transaction Number</label>
+            <input type="text" id="label-trans-number" value="Transaction Number">
+        </div>
+        <div class="form-group">
+            <label>Transaction Number Value (e.g., 25374201712259952)</label>
+            <input type="text" id="rcpt-ref" value="25374201712259952">
+        </div>
+        <div class="form-group">
+            <label>Label: Transaction Date</label>
+            <input type="text" id="label-trans-date" value="Transaction Date">
+        </div>
+        <div class="form-group">
+            <label>Label: Session ID</label>
+            <input type="text" id="label-session-id" value="Session ID">
+        </div>
+        <div class="form-group">
+            <label>Session ID Value (e.g., 1000051356242587864885839736893)</label>
+            <input type="text" id="rcpt-session" value="1000051356242587864885839736893">
+        </div>
+        <div class="form-group">
+            <label>More Actions Section Title (e.g., More Actions)</label>
+            <input type="text" id="section-title-more" value="More Actions">
+        </div>
+        <div class="form-group">
+            <label>Label: Choose Category</label>
+            <input type="text" id="label-choose-category" value="Choose Category">
+        </div>
+        <div class="form-group">
+            <label>Value: Choose Category (e.g., Deposit)</label>
+            <input type="text" id="value-choose-category" value="Deposit">
+        </div>
+        <div class="form-group">
+            <label>Share Button Text (e.g., Share Receipt)</label>
+            <input type="text" id="rcpt-share-btn" value="Share Receipt">
+        </div>
+        <div class="form-group">
+            <label>Label: Fee</label>
+            <input type="text" id="label-fee" value="Fee">
+        </div>
+    </div>
+
+    <button class="btn btn-save" onclick="saveAndLaunch()">Save Configuration & Launch</button>
+    <button class="btn btn-reset" onclick="resetDefaults()">Reset to Defaults</button>
+
+    <script>
+        function saveAndLaunch() {
+            const config = {
+                username: document.getElementById('inp-username').value,
+                tier: document.getElementById('inp-tier').value,
+                notif: document.getElementById('inp-notif').value,
+                balance: document.getElementById('inp-balance').value,
+                
+                magic_add_amt: document.getElementById('inp-magic-amt').value,
+                magic_target: document.getElementById('inp-magic-target').value,
+                magic_sender: document.getElementById('inp-magic-sender').value,
+                
+                name_limit: document.getElementById('inp-name-length').value,
+                
+                t1_name: document.getElementById('t1-name').value,
+                t1_date: document.getElementById('t1-date').value,
+                t1_amt: document.getElementById('t1-amount').value,
+                t2_name: document.getElementById('t2-name').value,
+                t2_date: document.getElementById('t2-date').value,
+                t2_amt: document.getElementById('t2-amount').value,
+                
+                // Notification
+                notif_app_name: document.getElementById('notif-app-name').value,
+                notif_title: document.getElementById('notif-title').value,
+                notif_prefix: document.getElementById('notif-prefix').value,
+                notif_account: document.getElementById('notif-account').value,
+                notif_mid1: document.getElementById('notif-mid1').value,
+                notif_mid2: document.getElementById('notif-mid2').value,
+                notif_suffix: document.getElementById('notif-suffix').value,
+                
+                // Receipt
+                rcpt_nav_title: document.getElementById('rcpt-nav-title').value,
+                rcpt_status: document.getElementById('rcpt-status').value,
+                rcpt_top_name: document.getElementById('rcpt-top-name').value,
+                rcpt_amount: document.getElementById('rcpt-amount').value,
+                rcpt_fee: document.getElementById('rcpt-fee').value,
+                section_title_details: document.getElementById('section-title-details').value,
+                label_trans_type: document.getElementById('label-trans-type').value,
+                value_trans_type: document.getElementById('value-trans-type').value,
+                label_sender_details: document.getElementById('label-sender-details').value,
+                rcpt_sender: document.getElementById('rcpt-sender').value,
+                rcpt_bank: document.getElementById('rcpt-bank').value,
+                label_remark: document.getElementById('label-remark').value,
+                rcpt_remark: document.getElementById('rcpt-remark').value,
+                label_credited: document.getElementById('label-credited').value,
+                value_credited: document.getElementById('value-credited').value,
+                label_trans_number: document.getElementById('label-trans-number').value,
+                rcpt_ref: document.getElementById('rcpt-ref').value,
+                label_trans_date: document.getElementById('label-trans-date').value,
+                label_session_id: document.getElementById('label-session-id').value,
+                rcpt_session: document.getElementById('rcpt-session').value,
+                section_title_more: document.getElementById('section-title-more').value,
+                label_choose_category: document.getElementById('label-choose-category').value,
+                value_choose_category: document.getElementById('value-choose-category').value,
+                rcpt_share_btn: document.getElementById('rcpt-share-btn').value,
+                label_fee: document.getElementById('label-fee').value
+            };
+
+            localStorage.setItem('opaySimConfig', JSON.stringify(config));
+            window.location.href = "dashboard.html"; 
+        }
+
+        function resetDefaults() {
+            if(confirm("Clear all custom settings?")) {
+                localStorage.removeItem('opaySimConfig');
+                location.reload();
+            }
+        }
+
+        // Load saved settings
+        const saved = JSON.parse(localStorage.getItem('opaySimConfig'));
+        if(saved) {
+            // Set all form values from saved config
+            const fields = [
+                'inp-username', 'inp-tier', 'inp-notif', 'inp-balance',
+                'inp-magic-amt', 'inp-magic-target', 'inp-magic-sender',
+                'inp-name-length', 't1-name', 't1-date', 't1-amount',
+                't2-name', 't2-date', 't2-amount', 'notif-app-name',
+                'notif-title', 'notif-prefix', 'notif-account', 'notif-mid1',
+                'notif-mid2', 'notif-suffix', 'rcpt-nav-title', 'rcpt-status',
+                'rcpt-top-name', 'rcpt-amount', 'rcpt-fee', 'section-title-details',
+                'label-trans-type', 'value-trans-type', 'label-sender-details',
+                'rcpt-sender', 'rcpt-bank', 'label-remark', 'rcpt-remark',
+                'label-credited', 'value-credited', 'label-trans-number',
+                'rcpt-ref', 'label-trans-date', 'label-session-id', 'rcpt-session',
+                'section-title-more', 'label-choose-category', 'value-choose-category',
+                'rcpt-share-btn', 'label-fee'
+            ];
+            
+            fields.forEach(field => {
+                if(saved[field.replace(/-/g, '_')] && document.getElementById(field)) {
+                    document.getElementById(field).value = saved[field.replace(/-/g, '_')];
+                }
+            });
+        }
+    </script>
+</body>
+</html>

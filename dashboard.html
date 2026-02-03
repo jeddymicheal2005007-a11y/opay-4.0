@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>OPay Compact Interface</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --opay-green: #00c288;
+            --bg-gray: #f2f4f7;
+            --text-dark: #1c1c1c;
+            --text-muted: #8e8e8e;
+            --nav-height: 60px;
+            --opay-light: #00e09e;
+            --pulse-color: rgba(0, 194, 136, 0.5);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: #333;
+            font-family: 'Inter', sans-serif;
+            display: flex; justify-content: center;
+            overflow: hidden; 
+            font-size: 14px;
+        }
+
+        .app-shell {
+            width: 100%; max-width: 428px;
+            background-color: #f8f9fb;
+            height: 100vh; position: relative;
+            overflow-y: auto; scrollbar-width: none; 
+            -ms-overflow-style: none; padding-bottom: var(--nav-height);
+            overscroll-behavior-y: contain; 
+        }
+        .app-shell::-webkit-scrollbar { display: none; }
+
+        /* --- PULSE OVERLAY --- */
+        #pulse-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #ffffff; 
+            z-index: 12000; 
+            display: none; 
+            justify-content: center; align-items: center;
+            flex-direction: column;
+        }
+
+        .animation-container { position: relative; width: 90px; height: 90px; display: flex; justify-content: center; align-items: center; }
+        .pulse { position: absolute; width: 50px; height: 50px; background-color: var(--pulse-color); border-radius: 50%; z-index: 1; animation: pulse-continuous 1.8s infinite ease-out; }
+        .pulse-delayed { animation-delay: 0.9s; }
+        .outer-ring { position: relative; z-index: 5; width: 50px; height: 50px; background: linear-gradient(135deg, var(--opay-light), var(--opay-green)); box-shadow: 0 4px 10px rgba(0, 194, 136, 0.2); border-radius: 50%; display: flex; justify-content: center; align-items: center; }
+        .inner-white-circle { width: 32px; height: 32px; background-color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; box-shadow: inset 0 1px 2px rgba(0,0,0,0.1); }
+        .center-symbol { position: relative; width: 12px; height: 12px; border: 3px solid var(--opay-green); border-radius: 50%; box-sizing: content-box; }
+        .center-symbol::after { content: ''; position: absolute; left: -4px; top: 50%; transform: translateY(-50%); width: 6px; height: 8px; background-color: white; }
+        .center-symbol::before { content: ''; position: absolute; left: -3px; top: 50%; transform: translateY(-50%); width: 4px; height: 4px; background-color: var(--opay-green); z-index: 2; border-radius: 0.5px; }
+
+        @keyframes pulse-continuous {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+
+        /* --- RECEIPT VIEW --- */
+        #receipt-view {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; max-width: 428px;
+            background-color: #F2F4F7; z-index: 11000;
+            transform: translateX(100%); 
+            transition: transform 0.3s ease;
+            overflow-y: auto; margin: 0 auto; right: 0;
+            display: flex; flex-direction: column;
+        }
+        #receipt-view.active { transform: translateX(0); }
+
+        .rcpt-nav { 
+            padding: 10px 18px; 
+            display: flex; align-items: center; 
+            background: #F2F4F7;
+            position: sticky; top: 0; z-index: 10;
+        }
+        .rcpt-nav span { flex: 1; text-align: center; font-weight: 600; font-size: 15px; color: #333; }
+        .rcpt-nav i { font-size: 16px; }
+        
+        /* --- COMPACT RECEIPT PAPER --- */
+        .rcpt-paper { 
+            background: white; 
+            margin: 25px 20px 10px 20px; /* Reduced margins */
+            border-radius: 12px; 
+            padding: 25px 16px 16px 16px; /* Reduced padding */
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04); 
+            position: relative; 
+        }
+
+        #dynamic-logo-container {
+            width: 42px; height: 42px; /* Smaller container */
+            position: absolute; top: -21px; left: 50%; transform: translateX(-50%);
+            border-radius: 50%; overflow: hidden; z-index: 20;
+            background: white; box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .logo-scaler {
+            transform: scale(0.18); /* Reduced scale */
+            transform-origin: center center;
+            display: flex; justify-content: center; align-items: center;
+            width: 300px; height: 300px;
+            margin: -115px; 
+        }
+
+        /* --- LOGO CSS --- */
+        .l1-logo { position: relative; width: 320px; height: 320px; background: transparent; }
+        .l1-ring { width: 100%; height: 100%; border-radius: 50%; border: 45px solid #25d3a1; box-sizing: border-box; }
+        .l1-bar { position: absolute; left: -20px; top: 50%; transform: translateY(-50%); width: 120px; height: 60px; background: #2b166b; border-radius: 8px; z-index: 2; }
+        .l1-cutout { position: absolute; left: -25px; width: 130px; height: 12px; background: #ffffff; z-index: 3; }
+        .l1-cutout.top { top: calc(50% - 42px); }
+        .l1-cutout.bottom { top: calc(50% + 30px); }
+
+        .gt-logo { position: relative; width: 320px; height: 320px; background: #e04403; display: flex; align-items: center; justify-content: center; font-family: sans-serif; }
+        .gt-square { position: absolute; top: 40px; right: 60px; width: 70px; height: 70px; background: #ffffff; border-radius: 2px; }
+        .gt-text { color: #ffffff; font-size: 70px; font-weight: 700; letter-spacing: -1px; }
+        .fcmb-card { width: 320px; height: 320px; background: #5d2c84; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .fcmb-text { color: #ffffff; font-size: 55px; font-weight: 700; font-family: Arial, sans-serif; letter-spacing: 2px; margin-bottom: 20px; }
+        .fcmb-bars { width: 180px; }
+        .fcmb-bar { height: 18px; background: #fdb913; border-radius: 12px; margin-bottom: 12px; }
+        .polaris-card { width: 320px; height: 320px; background: #712f86; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+        .p-symbol { position: relative; display: flex; flex-direction: column; gap: 10px; }
+        .p-slash { width: 78px; height: 12px; background: #f5b400; border-radius: 3px; transform: skewX(-42deg); }
+        .p-slash.middle { margin-left: 18px; }
+        .p-slash.bottom { margin-left: 36px; }
+        .p-text { color: #ffffff; text-align: center; font-family: "Times New Roman", serif; letter-spacing: 7px; margin-top: 15px; }
+        .p-text .polaris { font-size: 32px; margin-bottom: 6px; }
+        .sterling-bg { width: 320px; height: 320px; background: #da291c; display: flex; align-items: center; justify-content: center; }
+        .s-mark { position: relative; width: 160px; height: 160px; background: white; border-radius: 50%; opacity: 0.2; position: absolute;} 
+        .s-name { font-family: Arial, sans-serif; font-size: 55px; font-weight: 600; color: white; z-index: 5; }
+
+        .rcpt-header-group { display: flex; flex-direction: column; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #f5f5f5; padding-bottom: 10px; margin-top: 8px; }
+        .rcpt-source { font-size: 11px; color: #1c1c1c; font-weight: 600; margin-bottom: 4px; text-align: center; }
+        .rcpt-big-amount { font-size: 24px; font-weight: 800; color: #1c1c1c; margin-bottom: 4px; letter-spacing: -0.5px; }
+        .rcpt-status-box { display: flex; justify-content: center; align-items: center; gap: 5px; color: var(--opay-green); font-weight: 700; font-size: 11px; }
+        .section-title { font-size: 11px; font-weight: 700; margin-bottom: 8px; color: #1c1c1c; }
+        
+        /* Compact Detail Rows */
+        .detail-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 11px; align-items: flex-start; }
+        .detail-label { color: #8e8e8e; flex: 1; font-weight: 500; }
+        .detail-value { color: #1c1c1c; font-weight: 600; text-align: right; flex: 1.5; word-break: break-word; line-height: 1.3; font-size: 11px;}
+        .detail-sub { display: block; font-size: 10px; color: #8e8e8e; font-weight: 400; margin-top: 2px; }
+        .copy-icon { color: var(--opay-green); font-size: 10px; margin-left: 6px; }
+        
+        .more-actions-card { background: white; margin: 0 20px 0 20px; border-radius: 12px; padding: 14px 16px; }
+        .ma-row { display: flex; justify-content: space-between; font-size: 11px; align-items: center; }
+
+        /* --- UPDATED SHARE BUTTON (Not Fixed anymore) --- */
+        .btn-share-container {
+            position: relative; /* Changed from fixed */
+            width: 100%; 
+            background: transparent; 
+            padding: 15px 20px 30px 20px; 
+            z-index: 10;
+        }
+        .btn-share { 
+            width: 100%; background: var(--opay-green); color: white; padding: 12px; 
+            border-radius: 24px; border: none; font-size: 14px; font-weight: 700; 
+            box-shadow: 0 4px 10px rgba(0, 194, 136, 0.3);
+        }
+
+        /* --- NOTIFICATION --- */
+        .sys-notification {
+            position: fixed; top: -150px; left: 50%; transform: translateX(-50%);
+            width: 94%; max-width: 400px;
+            background: #333; 
+            border-radius: 20px; padding: 14px;
+            z-index: 10000;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            display: flex; flex-direction: column; gap: 8px;
+            transition: top 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.1s linear;
+            color: #fff; cursor: pointer; touch-action: none;
+        }
+        .sys-notification.show { top: 12px; }
+        .notif-header { display: flex; justify-content: space-between; align-items: center; font-size: 11px; opacity: 0.8; }
+        .notif-app { display: flex; align-items: center; gap: 8px; }
+        .notif-icon { width: 18px; height: 18px; background: #00c288; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 10px; color: white; }
+        .notif-body h4 { margin: 0 0 4px 0; font-size: 14px; font-weight: 600; color: #fff; }
+        .notif-body p { margin: 0; font-size: 13px; color: #ddd; line-height: 1.4; }
+
+        /* --- REFRESH SPINNER --- */
+        .refresh-loader-container { position: absolute; top: -60px; left: 0; width: 100%; height: 60px; display: flex; justify-content: center; align-items: center; z-index: 1000; pointer-events: none; transition: transform 0.2s ease-out; }
+        .spinner-wrapper { width: 28px; height: 28px; display: flex; justify-content: center; align-items: center; }
+        .spinner { width: 18px; height: 18px; border: 2.5px solid transparent; border-top: 2.5px solid var(--opay-green); border-radius: 50%; }
+        .spinner.spinning { animation: spin 0.6s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes screenJerk { 0% { transform: translateY(0); } 20% { transform: translateY(10px); } 50% { transform: translateY(-5px); } 80% { transform: translateY(3px); } 100% { transform: translateY(0); } }
+        .jerk-effect { animation: screenJerk 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards; }
+
+        /* --- UI COMPONENTS --- */
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: #f8f9fb; position: sticky; top: 0; z-index: 20; height: 50px; }
+        .profile-group { display: flex; align-items: center; gap: 10px; }
+        .avatar-container { position: relative; width: 34px; height: 34px; }
+        .main-avatar { width: 100%; height: 100%; border-radius: 50%; background: #e0f7ef; display: flex; justify-content: center; align-items: center; border: 1px solid #d1f2e6; }
+        .main-avatar i { color: var(--opay-green); font-size: 16px; }
+        .tier-badge { position: absolute; bottom: -2px; right: -4px; width: 16px; height: 16px; background: #d4a373; border-radius: 50%; border: 1.5px solid white; display: flex; justify-content: center; align-items: center; font-size: 9px; color: white; font-weight: 800; }
+        .user-greeting { font-weight: 700; font-size: 14px; color: var(--text-dark); }
+        .header-tools { display: flex; gap: 18px; align-items: center; }
+        .tool-icon { position: relative; font-size: 18px; color: #333; cursor: pointer; }
+        
+        .headset-anim-wrapper { display: inline-block; position: relative; animation: popBounce 2s infinite ease-in-out; transform-origin: center bottom; }
+        @keyframes popBounce { 0%, 85%, 100% { transform: scale(1); } 90% { transform: scale(1.2); } 95% { transform: scale(0.95); } }
+        .help-tag { position: absolute; top: -9px; right: -12px; background: #ffe5ef; color: #ff4b91; font-size: 7px; padding: 1px 4px; border-radius: 4px; font-weight: 800; text-transform: uppercase; }
+        .notif-badge { position: absolute; top: -6px; right: -7px; background: #ff4b5c; color: white; font-size: 9px; padding: 0px 5px; border-radius: 8px; border: 1.5px solid white; font-weight: 700; }
+
+        .balance-card { background-color: var(--opay-green); margin: 6px 16px 4px 16px; border-radius: 12px; padding: 16px 18px; color: white; transition: all 0.3s ease; }
+        .bal-header { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; font-weight: 500; opacity: 0.95; }
+        #toggle-eye { margin-left: 8px; font-size: 12px; cursor: pointer; width: 20px; text-align: center; }
+        .bal-main-row { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+        .bal-left-col { display: flex; flex-direction: column; justify-content: center; min-height: 32px; }
+        .bal-amount-group { display: flex; align-items: center; gap: 6px; }
+        .bal-amount-group h2 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.2; }
+        .interest-pill { margin-top: 4px; background: rgba(255, 255, 255, 0.15); padding: 3px 10px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #e0f9f0; width: fit-content; display: none; }
+        .add-money-btn { background: white; color: var(--opay-green); padding: 6px 12px; border-radius: 18px; font-size: 12px; font-weight: 700; border: none; cursor: pointer; }
+
+        .white-card { background: white; margin: 10px 16px; border-radius: 12px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); }
+
+        /* EDITED: Removed border-bottom for cleaner look */
+        .list-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; animation: fadeIn 0.5s ease; cursor: pointer;}
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+        /* .list-row:not(:last-child) { border-bottom: 1px solid #f2f4f7; }  <-- REMOVED PER REQUEST */
+        
+        .row-left { display: flex; gap: 12px; align-items: center; }
+        .row-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; justify-content: center; align-items: center; }
+        .row-icon i { font-size: 14px; }
+        .icon-p { background: #f3ebff; color: #9141f5; }
+        .icon-g { background: #e0f9f0; color: var(--opay-green); }
+        .icon-b { background: #e6f7ff; color: #1890ff; }
+        .row-text h4 { margin: 0; font-size: 13px; font-weight: 600; color: #333; }
+        .row-text p { margin: 2px 0 0; font-size: 11px; color: var(--text-muted); }
+        .row-right { text-align: right; }
+        .amt-green { color: var(--opay-green); font-weight: 800; font-size: 13px; }
+        .amt-dark { color: #1c1c1c; font-weight: 800; font-size: 13px; }
+        .status-tag { font-size: 9px; color: var(--opay-green); background: #e0f9f0; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-top: 3px; font-weight: 600; }
+
+        .services-grid { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 16px; text-align: center; padding: 6px 0; }
+        .service-item { position: relative; cursor: pointer; }
+        
+        /* EDITED: Changed background color to be more visible (#e0f9f0) */
+        .service-item i { font-size: 20px; color: var(--opay-green); background: #e0f9f0; width: 40px; height: 40px; line-height: 40px; border-radius: 50%; margin-bottom: 6px; }
+        
+        .service-item span.label { display: block; font-size: 11px; color: #555; font-weight: 500; letter-spacing: -0.2px; }
+        .promo-pill { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: #ff4b5c; color: white; font-size: 8px; padding: 2px 6px; border-radius: 6px; white-space: nowrap; font-weight: 700; z-index: 2; }
+
+        .savings-section { padding: 0px 16px 20px 16px; }
+        .section-header-save { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .section-header-save h3 { margin: 0; font-size: 14px; font-weight: 700; color: #1c1c1c; }
+        .savings-box { background: linear-gradient(110deg, #f1fef9 0%, #ffffff 100%); border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #edf7f3; }
+        .sav-content { display: flex; gap: 12px; align-items: center; }
+        .sav-icon-bg { width: 36px; height: 36px; background: white; border-radius: 10px; display: flex; justify-content: center; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border: 1px solid #f0f0f0; }
+        .sav-icon-bg i { color: #333; font-size: 16px; }
+        .sav-info h4 { margin: 0; font-size: 13px; font-weight: 700; color: #1c1c1c; }
+        .sav-info p { margin: 2px 0 0; font-size: 10px; color: var(--text-muted); line-height: 1.3; max-width: 150px; }
+        .save-action-btn { background: var(--opay-green); color: white; padding: 8px 16px; border-radius: 18px; font-weight: 700; font-size: 12px; border: none; cursor: pointer; }
+
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: 428px; background: white; display: flex; justify-content: space-around; padding: 8px 0; border-top: 1px solid #f0f0f0; z-index: 100; height: var(--nav-height); }
+        .nav-tab { text-align: center; color: #999; text-decoration: none; width: 20%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .nav-tab i { font-size: 19px; display: block; margin-bottom: 4px; }
+        .nav-tab span { font-size: 10px; font-weight: 600; }
+        .nav-tab.active { color: var(--opay-green); }
+
+    </style>
+</head>
+<body>
+
+    <div id="pulse-overlay">
+        <div class="animation-container">
+            <div class="pulse"></div>
+            <div class="pulse pulse-delayed"></div>
+            <div class="outer-ring">
+              <div class="inner-white-circle">
+                <div class="center-symbol"></div>
+              </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="receipt-view">
+        <div class="rcpt-nav">
+            <i class="fa-solid fa-chevron-left" onclick="closeReceipt()"></i>
+            <span id="rcpt-nav-title">Transaction Details</span>
+            <i class="fa-solid fa-headset" style="color: #00c288;"></i>
+        </div>
+        
+        <div class="rcpt-paper">
+            
+            <div id="dynamic-logo-container"></div>
+
+            <div class="rcpt-header-group">
+                <div class="rcpt-source" id="rcpt-top-name">Transfer from BANK WALLET</div>
+                <div class="rcpt-big-amount" id="rcpt-big-amt">₦86,000.00</div>
+                <div class="rcpt-status-box">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span id="rcpt-status">Successful</span>
+                </div>
+            </div>
+            
+            <div class="section-title" id="section-title-details">Transaction Details</div>
+            
+            <div class="detail-row">
+                <span class="detail-label" id="label-trans-type">Transaction Type</span>
+                <span class="detail-value" id="value-trans-type">Bank Deposit</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label" id="label-sender-details">Sender Details</span>
+                <span class="detail-value">
+                    <span id="rcpt-det-sender">BANK WALLET COMPANY LTD</span>
+                    <span class="detail-sub" id="rcpt-det-bank">Zenith Bank | 308****5845</span>
+                </span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label" id="label-remark">Remark</span>
+                <span class="detail-value" id="rcpt-remark">bank wallet transfer Trf</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label" id="label-credited">Credited to</span>
+                <span class="detail-value" id="value-credited">Wallet <i class="fa-solid fa-chevron-right" style="font-size: 9px; margin-left:3px; color:#ccc;"></i></span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label" id="label-trans-number">Transaction Number</span>
+                <span class="detail-value">
+                    <span id="rcpt-ref" style="font-family: 'Inter'; font-weight: 500;">25374201712259952</span> 
+                    <i class="fa-regular fa-copy copy-icon"></i>
+                </span>
+            </div>
+            
+            <div class="detail-row">
+                <span class="detail-label" id="label-trans-date">Transaction Date</span>
+                <span class="detail-value" id="rcpt-date"></span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label" id="label-session-id">Session ID</span>
+                <span class="detail-value">
+                    <span id="rcpt-session" style="font-family: 'Inter'; font-weight: 500; font-size:10px; word-break: break-all;">1000051356242587864885839736893</span> 
+                    <i class="fa-regular fa-copy copy-icon"></i>
+                </span>
+            </div>
+
+        </div>
+
+        <div class="more-actions-card">
+            <div class="section-title" id="section-title-more">More Actions</div>
+            <div class="ma-row">
+                <span style="color:#888; font-weight: 500;" id="label-choose-category">Choose Category</span>
+                <span style="font-weight:600; color:#1c1c1c;" id="value-choose-category">Deposit <i class="fa-solid fa-chevron-right" style="font-size: 10px; color:#ccc;"></i></span>
+            </div>
+        </div>
+        
+        <div class="btn-share-container">
+            <button class="btn-share" id="rcpt-share-btn">Share Receipt</button>
+        </div>
+    </div>
+
+    <div class="sys-notification" id="sys-notification" onclick="activateReceiptFlow()">
+        <div class="notif-header">
+            <div class="notif-app">
+                <div class="notif-icon"><i class="fa-solid fa-o"></i></div>
+                <span id="notif-app-name">OPay • now</span>
+            </div>
+            <i class="fa-solid fa-chevron-down" style="font-size: 10px;"></i>
+        </div>
+        <div class="notif-body">
+            <h4 id="notif-title">Credit Transaction Alert</h4>
+            <p id="notif-body-text"></p>
+        </div>
+    </div>
+
+    <div class="refresh-loader-container" id="loader-container">
+        <div class="spinner-wrapper" id="spinner-wrapper">
+            <div class="spinner" id="refresh-spinner"></div>
+        </div>
+    </div>
+
+    <div class="app-shell" id="app-content">
+        
+        <header class="header">
+            <div class="profile-group">
+                <div class="avatar-container">
+                    <div class="main-avatar">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+                    <div class="tier-badge" id="u-tier">1</div>
+                </div>
+                <div class="user-greeting">Hi, <span id="u-name">JEDDY</span></div>
+            </div>
+            <div class="header-tools">
+                <div class="tool-icon">
+                    <div class="headset-anim-wrapper">
+                        <i class="fa-solid fa-headset"></i>
+                        <span class="help-tag">Help</span>
+                    </div>
+                </div>
+                <div class="tool-icon"><i class="fa-solid fa-qrcode"></i></div>
+                <div class="tool-icon"><i class="fa-regular fa-bell"></i><span class="notif-badge" id="u-notif">27</span></div>
+            </div>
+        </header>
+
+        <div class="balance-card">
+            <div class="bal-header">
+                <span>
+                    <i class="fa-solid fa-shield-halved"></i> 
+                    Available Balance 
+                    <i class="fa-solid fa-eye" id="toggle-eye"></i>
+                </span>
+                <span>Transaction History <i class="fa-solid fa-chevron-right" style="font-size: 10px;"></i></span>
+            </div>
+            <div class="bal-main-row">
+                <div class="bal-left-col">
+                    <div class="bal-amount-group">
+                        <h2 id="balance-amount">₦49,209.57</h2>
+                        <i class="fa-solid fa-chevron-right" id="balance-arrow" style="font-size: 14px; opacity: 0.8;"></i>
+                    </div>
+                    <div class="interest-pill" id="interest-pill">
+                        Interest Credited Today ****
+                    </div>
+                </div>
+                <button class="add-money-btn">+ Add Money</button>
+            </div>
+        </div>
+
+        <div class="white-card" id="tx-history-box">
+            <div class="list-row" id="owealth-row">
+                <div class="row-left">
+                    <div class="row-icon icon-p"><i class="fa-solid fa-percent"></i></div>
+                    <div class="row-text">
+                        <h4 id="t1-n">OWealth Interest Earned</h4>
+                        <p id="t1-d">Feb 2nd, 01:25:27</p>
+                    </div>
+                </div>
+                <div class="row-right">
+                    <div class="amt-green" id="t1-a">+₦16.94</div>
+                    <div class="status-tag">Successful</div>
+                </div>
+            </div>
+            <div class="list-row" id="transfer-row">
+                <div class="row-left">
+                    <div class="row-icon icon-g"><i class="fa-solid fa-arrow-up"></i></div>
+                    <div class="row-text">
+                        <h4 id="t2-n">Transfer to JEDDY OKEZIE...</h4>
+                        <p id="t2-d">Feb 1st, 22:05:48</p>
+                    </div>
+                </div>
+                <div class="row-right">
+                    <div class="amt-dark" id="t2-a">-₦2,000.00</div>
+                    <div class="status-tag">Successful</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="white-card">
+            <div class="services-grid" style="grid-template-columns: repeat(3, 1fr);">
+                <div class="service-item"><i class="fa-solid fa-user-tag"></i><span class="label">To OPay</span></div>
+                <div class="service-item"><i class="fa-solid fa-building-columns"></i><span class="label">To Bank</span></div>
+                <div class="service-item"><i class="fa-solid fa-money-bill-transfer"></i><span class="label">Withdraw</span></div>
+            </div>
+        </div>
+
+        <div class="white-card">
+            <div class="services-grid">
+                <div class="service-item">
+                    <span class="promo-pill">Up to 6%</span>
+                    <i class="fa-solid fa-mobile-screen"></i>
+                    <span class="label">Airtime</span>
+                </div>
+                <div class="service-item">
+                    <span class="promo-pill">Up to 6%</span>
+                    <i class="fa-solid fa-mobile-screen"></i> <span class="label">Data</span>
+                </div>
+                <div class="service-item"><i class="fa-solid fa-futbol"></i><span class="label">Betting</span></div>
+                <div class="service-item"><i class="fa-solid fa-tv"></i><span class="label">TV</span></div>
+                <div class="service-item"><i class="fa-solid fa-wallet"></i><span class="label">SafeBox</span></div>
+                <div class="service-item"><i class="fa-solid fa-hand-holding-dollar"></i><span class="label">Loan</span></div>
+                <div class="service-item"><i class="fa-solid fa-heart-pulse"></i><span class="label">Play4Child</span></div>
+                <div class="service-item"><i class="fa-solid fa-table-cells-large"></i><span class="label">More</span></div>
+            </div>
+        </div>
+
+        <div class="savings-section">
+            <div class="section-header-save">
+                <h3>Grow your savings</h3>
+                <i class="fa-solid fa-gift" style="color: #ff9f43; font-size: 16px;"></i>
+            </div>
+            <div class="savings-box">
+                <div class="sav-content">
+                    <div class="sav-icon-bg"><i class="fa-solid fa-briefcase"></i></div>
+                    <div class="sav-info">
+                        <h4>Effortless saving</h4>
+                        <p>Stay disciplined & grow wealth</p>
+                    </div>
+                </div>
+                <button class="save-action-btn">Save</button>
+            </div>
+        </div>
+
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="#" class="nav-tab active"><i class="fa-solid fa-circle-notch"></i><span>Home</span></a>
+        <a href="#" class="nav-tab"><i class="fa-regular fa-gem"></i><span>Rewards</span></a>
+        <a href="#" class="nav-tab"><i class="fa-solid fa-chart-line"></i><span>Finance</span></a>
+        <a href="#" class="nav-tab"><i class="fa-regular fa-credit-card"></i><span>Cards</span></a>
+        <a href="#" class="nav-tab"><i class="fa-regular fa-user"></i><span>Me</span></a>
+    </nav>
+
+    <script>
+        // --- RANDOM LOGO GENERATOR ---
+        function setRandomBankLogo() {
+            const container = document.getElementById('dynamic-logo-container');
+            const logos = [
+                // UPDATED FIRST LOGO: Transparent background + cutouts
+                `<div class="logo-scaler"><div class="l1-logo"><div class="l1-ring"></div><div class="l1-cutout top"></div><div class="l1-cutout bottom"></div><div class="l1-bar"></div></div></div>`,
+                `<div class="logo-scaler"><div class="gt-logo"><div class="gt-square"></div><div class="gt-text">GTBank</div></div></div>`,
+                `<div class="logo-scaler"><div class="fcmb-card"><div class="fcmb-text">FCMB</div><div class="fcmb-bars"><div class="fcmb-bar"></div><div class="fcmb-bar"></div></div></div></div>`,
+                `<div class="logo-scaler"><div class="polaris-card"><div class="p-symbol"><div class="p-slash"></div><div class="p-slash middle"></div><div class="p-slash bottom"></div></div><div class="p-text"><div class="polaris">POLARIS</div></div></div></div>`,
+                `<div class="logo-scaler"><div class="sterling-bg"><div class="s-mark"></div><div class="s-name">Sterling</div></div></div>`
+            ];
+            const randomIndex = Math.floor(Math.random() * logos.length);
+            container.innerHTML = logos[randomIndex];
+        }
+
+        setRandomBankLogo();
+
+        // --- CONFIG & STATE ---
+        let config = JSON.parse(localStorage.getItem('opaySimConfig')) || {};
+        
+        // DEFAULTS if localStorage is empty
+        const defaults = {
+            username: "JEDDY", tier: "1", notif: "27", balance: "49,209.57",
+            magic_add_amt: "86000", magic_target: "3", magic_sender: "BANK WALLET COMPANY LTD",
+            magic_text: "has sent you ₦86,000.00. Click to view details.",
+            t1_name: "OWealth Interest Earned", t1_date: "Feb 2nd, 01:25:27", t1_amt: "+₦16.94",
+            t2_name: "Transfer to JEDDY OKEZIE...", t2_date: "Feb 1st, 22:05:48", t2_amt: "-₦2,000.00",
+            rcpt_nav_title: "Transaction Details",
+            rcpt_status: "Successful",
+            rcpt_top_name: "Transfer from BANK WALLET",
+            rcpt_amount: "86,000.00",
+            rcpt_fee: "0.00",
+            rcpt_sender: "BANK WALLET COMPANY LTD",
+            rcpt_bank: "Zenith Bank | 308****5845",
+            rcpt_remark: "bank wallet transfer Trf",
+            rcpt_ref: "25374201712259952",
+            rcpt_session: "1000051356242587864885839736893"
+        };
+        
+        // Merge defaults
+        config = { ...defaults, ...config };
+
+        // Apply config
+        document.getElementById('u-name').innerText = config.username;
+        document.getElementById('u-tier').innerText = config.tier;
+        document.getElementById('u-notif').innerText = config.notif;
+        document.getElementById('balance-amount').innerText = "₦" + config.balance;
+
+        document.getElementById('t1-n').innerText = config.t1_name;
+        document.getElementById('t1-d').innerText = config.t1_date;
+        document.getElementById('t1-a').innerText = config.t1_amt;
+
+        document.getElementById('t2-n').innerText = config.t2_name;
+        document.getElementById('t2-d').innerText = config.t2_date;
+        document.getElementById('t2-a').innerText = config.t2_amt;
+
+        // Receipt Config
+        document.getElementById('rcpt-nav-title').innerText = config.rcpt_nav_title;
+        document.getElementById('rcpt-status').innerText = config.rcpt_status;
+        document.getElementById('rcpt-top-name').innerText = config.rcpt_top_name;
+        document.getElementById('rcpt-big-amt').innerText = "₦" + config.rcpt_amount;
+        document.getElementById('rcpt-det-sender').innerText = config.rcpt_sender;
+        document.getElementById('rcpt-det-bank').innerText = config.rcpt_bank;
+        document.getElementById('rcpt-remark').innerText = config.rcpt_remark;
+        document.getElementById('rcpt-ref').innerText = config.rcpt_ref;
+        document.getElementById('rcpt-session').innerText = config.rcpt_session;
+
+        // Safe Float Parsing
+        const magicAddAmount = parseFloat(String(config.magic_add_amt).replace(/,/g, '')) || 0;
+        const fmtMagic = magicAddAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+        // Notification Logic
+        let notifText = "";
+        if(config.magic_text && config.magic_text.trim() !== "") {
+            notifText = config.magic_sender + " " + config.magic_text;
+        } else {
+             notifText = `Your account 912****032 has been credited with ₦${fmtMagic} from ${config.magic_sender}.`;
+        }
+        document.getElementById('notif-body-text').innerText = notifText;
+
+
+        let refreshCount = 0;
+        const triggerTarget = parseInt(config.magic_target);
+        let magicTriggered = false;
+
+        function triggerMagic() {
+            if (magicTriggered) return;
+            magicTriggered = true;
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            
+            // Show Notif
+            const notif = document.getElementById('sys-notification');
+            notif.classList.add('show');
+            setTimeout(() => { if(notif.classList.contains('show')) notif.classList.remove('show'); }, 7000);
+            
+            // Update Balance
+            const currentBalStr = document.getElementById('balance-amount').innerText;
+            let currentBal = parseFloat(currentBalStr.replace(/[^0-9.-]+/g,""));
+            let newBal = currentBal + magicAddAmount;
+            document.getElementById('balance-amount').innerText = "₦" + newBal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            
+            // Add Transaction Row
+            const txBox = document.getElementById('tx-history-box');
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', {hour12: false});
+            const dateString = now.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+            
+            const maxLen = 20; 
+            let displayName = config.rcpt_top_name;
+            if(displayName.length > maxLen) displayName = displayName.substring(0, maxLen) + "...";
+            
+            // EDITED: Removed border-bottom style from inserted row
+            const newRowHTML = `<div class="list-row" onclick="activateReceiptFlow()"><div class="row-left"><div class="row-icon icon-g"><i class="fa-solid fa-arrow-down"></i></div><div class="row-text"><h4>${displayName}</h4><p>${dateString}, ${timeString}</p></div></div><div class="row-right"><div class="amt-green">+₦${fmtMagic}</div><div class="status-tag">Successful</div></div></div>`;
+            txBox.insertAdjacentHTML('afterbegin', newRowHTML);
+        }
+
+        // Notification Swipe Logic
+        const notifEl = document.getElementById('sys-notification');
+        let notifStartY = 0; let notifCurrentY = 0;
+        notifEl.addEventListener('touchstart', (e) => { notifStartY = e.touches[0].clientY; }, {passive: true});
+        notifEl.addEventListener('touchmove', (e) => {
+            notifCurrentY = e.touches[0].clientY;
+            let diff = notifStartY - notifCurrentY;
+            if (diff > 0) notifEl.style.transform = `translateX(-50%) translateY(-${diff}px)`;
+        }, {passive: true});
+        notifEl.addEventListener('touchend', (e) => {
+            let diff = notifStartY - notifCurrentY;
+            if (diff > 30) notifEl.classList.remove('show');
+            notifEl.style.transform = `translateX(-50%) translateY(0)`;
+        });
+
+        function activateReceiptFlow() {
+            document.getElementById('sys-notification').classList.remove('show');
+            const pulse = document.getElementById('pulse-overlay');
+            pulse.style.display = 'flex';
+            setTimeout(() => { pulse.style.display = 'none'; openReceipt(); }, 2000);
+        }
+
+        function openReceipt() {
+            document.getElementById('receipt-view').classList.add('active');
+            const n = new Date();
+            document.getElementById('rcpt-date').innerText = n.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}) + " " + n.toLocaleTimeString('en-US', {hour12:false});
+        }
+
+        function closeReceipt() { document.getElementById('receipt-view').classList.remove('active'); }
+
+        // --- REFRESH LOGIC (UNIFIED TOUCH & MOUSE) ---
+        const appContent = document.getElementById('app-content');
+        const loaderContainer = document.getElementById('loader-container');
+        const spinner = document.getElementById('refresh-spinner');
+        
+        let startY = 0; 
+        let currentY = 0; 
+        let isRefreshing = false;
+        let isDragging = false; // For mouse tracking
+
+        // Helper functions
+        function handleStart(y) {
+            if (appContent.scrollTop === 0) {
+                startY = y;
+                isDragging = true;
+            }
+        }
+
+        function handleMove(y, e) {
+            if (!isDragging) return;
+            currentY = y;
+            const diff = currentY - startY;
+
+            if (appContent.scrollTop === 0 && diff > 0 && !isRefreshing) {
+                if(e.cancelable) e.preventDefault();
+                const pullHeight = Math.min(diff * 0.4, 60); 
+                loaderContainer.style.transform = `translateY(${pullHeight}px)`;
+                spinner.style.transform = `rotate(${diff * 2}deg)`;
+            }
+        }
+
+        function handleEnd() {
+            if (!isDragging) return;
+            isDragging = false;
+
+            if (appContent.scrollTop === 0 && !isRefreshing) {
+                const diff = currentY - startY;
+                if (diff > 60) {
+                    isRefreshing = true;
+                    loaderContainer.style.transform = 'translateY(55px)'; 
+                    spinner.classList.add('spinning');
+                    setTimeout(() => {
+                        spinner.classList.remove('spinning');
+                        loaderContainer.style.transform = 'translateY(0px)';
+                        appContent.classList.add('jerk-effect');
+                        refreshCount++;
+                        if (refreshCount === triggerTarget) triggerMagic();
+                        setTimeout(() => { isRefreshing = false; appContent.classList.remove('jerk-effect'); }, 500);
+                    }, 2000); 
+                } else { 
+                    loaderContainer.style.transform = 'translateY(0px)'; 
+                }
+            }
+            startY = 0; currentY = 0;
+        }
+
+        // TOUCH EVENTS
+        appContent.addEventListener('touchstart', (e) => handleStart(e.touches[0].clientY), { passive: true });
+        appContent.addEventListener('touchmove', (e) => handleMove(e.touches[0].clientY, e), { passive: false });
+        appContent.addEventListener('touchend', () => handleEnd());
+
+        // MOUSE EVENTS (For Desktop Testing)
+        appContent.addEventListener('mousedown', (e) => handleStart(e.clientY));
+        appContent.addEventListener('mousemove', (e) => handleMove(e.clientY, e));
+        appContent.addEventListener('mouseup', () => handleEnd());
+        appContent.addEventListener('mouseleave', () => { if(isDragging) handleEnd(); });
+
+        // BALANCE HIDE/SHOW
+        const toggleEye = document.getElementById('toggle-eye');
+        const balanceAmount = document.getElementById('balance-amount');
+        const balanceArrow = document.getElementById('balance-arrow');
+        const interestPill = document.getElementById('interest-pill');
+        let isBalanceHidden = false;
+
+        toggleEye.addEventListener('click', () => {
+            isBalanceHidden = !isBalanceHidden;
+            const actualBalance = balanceAmount.innerText; 
+            if (isBalanceHidden) {
+                toggleEye.classList.remove('fa-eye'); toggleEye.classList.add('fa-eye-slash');
+                balanceAmount.setAttribute('data-val', actualBalance);
+                balanceAmount.innerText = "****";
+                balanceArrow.style.display = "none"; interestPill.style.display = "block";
+            } else {
+                toggleEye.classList.remove('fa-eye-slash'); toggleEye.classList.add('fa-eye');
+                if (balanceAmount.getAttribute('data-val')) { balanceAmount.innerText = balanceAmount.getAttribute('data-val'); }
+                balanceArrow.style.display = "inline-block"; interestPill.style.display = "none";
+            }
+        });
+    </script>
+</body>
+</html>
